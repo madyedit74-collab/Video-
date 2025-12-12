@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>LinkFlix - Convert Any Link to Video (Standalone)</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ====== (styles preserved & slightly tuned) ====== */
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Manrope',sans-serif;background:#050505;color:#fff;min-height:100vh;overflow-x:hidden}
+        .font-secondary{font-family:'Unbounded',sans-serif}
+        .font-mono{font-family:'JetBrains Mono',monospace}
+
+        .noise-overlay{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;opacity:0.03;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='4' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+
+        .container{max-width:1280px;margin:0 auto;padding:0 2rem}
+        .header{display:flex;justify-content:space-between;align-items:center;padding:3rem 0}
+        .logo{font-size:1.5rem;font-weight:900;text-transform:uppercase;letter-spacing:-0.05em}
+        .logo-primary{color:#ccff00}
+        .logo-secondary{color:#fff}
+        .btn{padding:0.75rem 1.5rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.875rem;border:none;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:.5rem}
+        .btn-primary{background:#ccff00;color:#000}
+        .btn-primary:hover{background:rgba(204,255,0,.9);box-shadow:0 0 20px rgba(204,255,0,.4)}
+        .btn-secondary{background:rgba(24,24,27,.3);backdrop-filter:blur(12px);color:#fff;border:1px solid rgba(255,255,255,.1)}
+        .btn-delete{background:#27272a;color:#fff;border:1px solid rgba(255,255,255,.1)}
+        .btn:disabled{opacity:.5;cursor:not-allowed}
+
+        .hero{text-align:center;padding:2rem 0 4rem}
+        .hero-title{font-size:3.5rem;font-weight:900;text-transform:uppercase;letter-spacing:-.05em;margin-bottom:1.5rem;line-height:1.1}
+        .hero-subtitle{font-size:1.125rem;color:#a1a1aa;max-width:42rem;margin:0 auto;line-height:1.6}
+
+        .input-section{background:rgba(24,24,27,.3);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);padding:2rem;margin:3rem 0}
+        .input-field{width:100%;height:4rem;font-size:1.125rem;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.1);color:#fff;padding:0 1.5rem;font-family:'JetBrains Mono',monospace}
+        .input-field:focus{outline:none;border-color:#ccff00}
+        .input-field::placeholder{color:rgba(255,255,255,.2)}
+
+        .format-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.5rem 0}
+        .select-field{width:100%;height:3rem;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.1);color:#fff;padding:0 1rem;font-family:'JetBrains Mono',monospace;font-size:.875rem;cursor:pointer}
+        .select-field:focus{outline:none;border-color:#ccff00}
+        .select-label{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:#ccff00;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.5rem;display:block}
+
+        .button-grid{display:flex;gap:1rem;margin-top:1.5rem}
+        .button-grid button{flex:1;height:3.5rem}
+
+        .features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.5rem;margin:3rem 0}
+        .feature-card{background:rgba(24,24,27,.3);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.05);padding:2rem;transition:border-color .3s}
+        .feature-card:hover{border-color:rgba(204,255,0,.3)}
+        .feature-icon{font-size:2.5rem;margin-bottom:1rem}
+        .feature-title{font-size:1.25rem;font-weight:600;text-transform:uppercase;margin-bottom:.75rem}
+        .feature-desc{color:#a1a1aa;line-height:1.6}
+
+        .conversion-card{background:rgba(24,24,27,.3);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.05);padding:1.5rem;margin-bottom:1rem;display:flex;gap:1.5rem;align-items:center}
+        .conversion-thumbnail{width:160px;height:90px;object-fit:cover;border:1px solid rgba(255,255,255,.1);flex-shrink:0}
+        .conversion-info{flex:1;min-width:0}
+        .conversion-title{font-weight:600;margin-bottom:.5rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .conversion-meta{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:#a1a1aa;margin-bottom:.25rem}
+        .conversion-actions{display:flex;flex-direction:column;gap:.75rem;flex-shrink:0}
+
+        .progress-bar{height:.5rem;background:#27272a;margin-top:.75rem;overflow:hidden;border-radius:4px}
+        .progress-fill{height:100%;background:#ccff00;transition:width .3s;box-shadow:0 0 10px rgba(204,255,0,.5)}
+
+        .status-completed{color:#22c55e}
+        .status-processing{color:#ccff00}
+        .status-failed{color:#ef4444}
+        .hidden{display:none}
+
+        .spinner{display:inline-block;width:1.25rem;height:1.25rem;border:2px solid rgba(255,255,255,.3);border-top-color:currentColor;border-radius:50%;animation:spin .6s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        .batch-section{background:rgba(24,24,27,.3);backdrop-filter:blur(12px);border:2px solid rgba(204,255,0,.3);padding:1.5rem;margin-top:1.5rem}
+        .textarea-field{width:100%;height:8rem;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.1);color:#fff;padding:1rem;font-family:'JetBrains Mono',monospace;font-size:.875rem;resize:none}
+        .textarea-field:focus{outline:none;border-color:#ccff00}
+
+        .video-preview{background:rgba(24,24,27,.3);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);padding:1.5rem;margin-top:1.5rem;display:flex;gap:1.5rem;align-items:center}
+        .section-title{font-size:2rem;font-weight:700;text-transform:uppercase;margin-bottom:1.5rem}
+
+        .toast{position:fixed;top:2rem;right:2rem;background:#18181b;border:1px solid rgba(255,255,255,.1);padding:1rem 1.5rem;border-radius:.25rem;z-index:10000;animation:slideIn .3s ease-out}
+        .toast.success{border-color:#22c55e;color:#22c55e}
+        .toast.error{border-color:#ef4444;color:#ef4444}
+        @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+        @media(max-width:768px){
+            .hero-title{font-size:2rem}
+            .format-grid{grid-template-columns:1fr}
+            .button-grid{flex-direction:column}
+            .conversion-card{flex-direction:column;align-items:flex-start}
+            .conversion-thumbnail{width:100%}
+            .conversion-actions{flex-direction:row;width:100%}
+            .conversion-actions button{flex:1}
+        }
+
+        /* small util */
+        .muted{color:#a1a1aa;font-size:.95rem}
+        .top-space{margin-top:1rem}
+    </style>
+</head>
+<body>
+    <div class="noise-overlay"></div>
+
+    <!-- Main Page -->
+    <div id="mainPage">
+        <div class="container">
+            <div class="header">
+                <div class="logo font-secondary">
+                    <span class="logo-primary">Link</span><span class="logo-secondary">Flix</span>
+                </div>
+                <div style="display:flex;gap:.75rem;align-items:center">
+                    <button class="btn btn-secondary" onclick="showHistory()" title="Open history">
+                        <span>⏰</span> HISTORY
+                    </button>
+                    <button class="btn btn-delete" onclick="clearAllHistory()" title="Clear history">DELETE ALL</button>
+                </div>
+            </div>
+
+            <div class="hero">
+                <h1 class="hero-title font-secondary">
+                    <span style="color:#ffffff">CONVERT ANY</span><br/>
+                    <span style="color:#ccff00">LINK TO VIDEO</span>
+                </h1>
+                <p class="hero-subtitle">High-speed video converter supporting YouTube, social media, and more. Download in multiple formats with one click.</p>
+            </div>
+
+            <div class="input-section" role="region" aria-label="Conversion input">
+                <input
+                    type="text"
+                    id="videoUrl"
+                    class="input-field"
+                    placeholder="PASTE VIDEO URL HERE..."
+                    onkeypress="if(event.key === 'Enter') fetchVideoInfo()"
+                    aria-label="Video URL"
+                />
+
+                <div class="format-grid">
+                    <div>
+                        <label class="select-label">Format</label>
+                        <select id="formatSelect" class="select-field" onchange="toggleQualitySelect()">
+                            <option value="mp4">MP4</option>
+                            <option value="webm">WebM</option>
+                            <option value="mp3">MP3 (Audio)</option>
+                        </select>
+                    </div>
+                    <div id="qualityWrapper">
+                        <label class="select-label">Quality</label>
+                        <select id="qualitySelect" class="select-field">
+                            <option value="best">Best Quality</option>
+                            <option value="1080p">1080p</option>
+                            <option value="720p">720p</option>
+                            <option value="480p">480p</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="button-grid">
+                    <button class="btn btn-secondary" onclick="fetchVideoInfo()" id="previewBtn">
+                        <span>🎬</span> PREVIEW
+                    </button>
+                    <button class="btn btn-primary" onclick="startConversion()" id="convertBtn">
+                        <span>⬇️</span> CONVERT NOW
+                    </button>
+                </div>
+
+                <button class="btn btn-secondary top-space" onclick="toggleBatch()" style="width:100%;height:3rem;">
+                    BATCH CONVERT MULTIPLE URLS
+                </button>
+            </div>
+
+            <div id="videoPreview" class="video-preview hidden" aria-live="polite"></div>
+
+            <div id="batchSection" class="batch-section hidden" aria-hidden="true">
+                <textarea
+                    id="batchUrls"
+                    class="textarea-field"
+                    placeholder="Enter multiple URLs (one per line)..."
+                ></textarea>
+                <button class="btn btn-primary top-space" onclick="startBatchConversion()" style="width:100%;height:3.5rem;">
+                    <span>⬇️</span> START BATCH CONVERSION
+                </button>
+            </div>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3 class="feature-title font-secondary">LIGHTNING FAST</h3>
+                    <p class="feature-desc">High-speed conversion powered by cutting-edge tech. (Simulated in this standalone version.)</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎵</div>
+                    <h3 class="feature-title font-secondary">AUDIO EXTRACT</h3>
+                    <p class="feature-desc">Extract audio from any video. Perfect for music or podcasts.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🎬</div>
+                    <h3 class="feature-title font-secondary">MULTI-FORMAT</h3>
+                    <p class="feature-desc">Choose MP4, WebM, or MP3. Quality options available.</p>
+                </div>
+            </div>
+
+            <div id="activeConversions" aria-live="polite"></div>
+        </div>
+    </div>
+
+    <!-- History Page -->
+    <div id="historyPage" class="hidden">
+        <div class="container">
+            <div class="header">
+                <button class="btn btn-secondary" onclick="showMain()">
+                    <span>←</span> BACK
+                </button>
+                <h1 class="section-title font-secondary" style="margin:0">
+                    <span style="color:#fff">CONVERSION</span><span style="color:#ccff00"> HISTORY</span>
+                </h1>
+                <div></div>
+            </div>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <!-- Toast area handled dynamically -->
+
+    <script>
+        /*******************************
+         * Standalone behavior (no backend)
+         * - Simulates fetching video info
+         * - Simulates conversion progress
+         * - Stores history in localStorage
+         ********************************/
+
+        // Utility: show toast
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + (type === 'error' ? 'error' : 'success');
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(()=> toast.remove(), 300);
+            }, 2600);
+        }
+
+        // Toggle quality when format = mp3
+        function toggleQualitySelect() {
+            const format = document.getElementById('formatSelect').value;
+            const qualityWrapper = document.getElementById('qualityWrapper');
+            if (format === 'mp3') {
+                qualityWrapper.style.visibility = 'hidden';
+                qualityWrapper.setAttribute('aria-hidden','true');
+            } else {
+                qualityWrapper.style.visibility = 'visible';
+                qualityWrapper.removeAttribute('aria-hidden');
+            }
+        }
+
+        // Toggle batch UI
+        function toggleBatch(){
+            const section = document.getElementById('batchSection');
+            const visible = !section.classList.contains('hidden');
+            section.classList.toggle('hidden');
+            section.setAttribute('aria-hidden', visible ? 'true' : 'false');
+        }
+
+        // Fake "fetch video info" - returns thumbnail, title, duration
+        async function fetchVideoInfo() {
+            const url = document.getElementById('videoUrl').value.trim();
+            const btn = document.getElementById('previewBtn');
+            if (!url) { showToast('Please enter a URL', 'error'); return; }
+            btn.disabled = true;
+            const old = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner"></span> LOADING...';
+
+            try {
+                // Simulate network delay
+                await new Promise(r => setTimeout(r, 700));
+
+                // Fake parse: if contains "youtube" create a nicer title else generic
+                let title = 'Converted Video';
+                if (/youtube|youtu.be/i.test(url)) title = 'YouTube Video - Sample Title';
+                else if (/vimeo/i.test(url)) title = 'Vimeo Clip - Sample';
+                else title = url.split('/').pop() || 'Sample Video';
+
+                const duration = Math.floor( (Math.random() * 600) + 60 ); // 1-10 min
+                const thumbnail = 'https://via.placeholder.com/320x180.png?text=Preview';
+
+                const preview = document.getElementById('videoPreview');
+                preview.innerHTML = `
+                    <img src="${thumbnail}" alt="${title}" class="conversion-thumbnail" />
+                    <div style="flex:1;min-width:0">
+                        <h3 class="conversion-title">${escapeHtml(title)}</h3>
+                        <p class="conversion-meta" style="color:#ccff00">Duration: ${Math.floor(duration/60)}:${(duration%60).toString().padStart(2,'0')}</p>
+                        <p class="muted top-space">URL: ${escapeHtml(truncate(url, 64))}</p>
+                    </div>
+                `;
+                preview.classList.remove('hidden');
+                showToast('Video info fetched');
+            } catch (err) {
+                console.error(err);
+                showToast('Failed to fetch info', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = old;
+            }
+        }
+
+        // Start conversion (single)
+        function startConversion() {
+            const url = document.getElementById('videoUrl').value.trim();
+            if (!url) { showToast('Enter a URL first', 'error'); return; }
+            const format = document.getElementById('formatSelect').value;
+            const quality = document.getElementById('qualitySelect').value;
+            // Create a conversion item
+            const id = 'conv_' + Date.now();
+            const title = url.split('/').pop() || 'Converted video';
+            const conv = {
+                id, url, format, quality, title: title.slice(0,80),
+                thumbnail: 'https://via.placeholder.com/320x180.png?text=Converting',
+                status: 'processing',
+                progress: 0,
+                createdAt: Date.now()
+            };
+            addActiveConversion(conv);
+            simulateConversion(conv);
+            saveToHistory({ id, url, format, quality, title: conv.title, createdAt: conv.createdAt, status: 'processing' });
+        }
+
+        // Batch conversion
+        function startBatchConversion(){
+            const raw = document.getElementById('batchUrls').value.trim();
+            if (!raw) { showToast('Enter at least one URL', 'error'); return; }
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (!lines.length) { showToast('No valid URLs found', 'error'); return; }
+            for (const u of lines) {
+                document.getElementById('videoUrl').value = u;
+                startConversion();
+            }
+            // Clear batch textarea
+            document.getElementById('batchUrls').value = '';
+            // Hide batch
+            toggleBatch();
+            showToast(`${lines.length} jobs queued`);
+        }
+
+        // Add conversion card to UI
+        function addActiveConversion(conv) {
+            const container = document.getElementById('activeConversions');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'conversion-card';
+            wrapper.id = conv.id;
+            wrapper.innerHTML = `
+                <img src="${conv.thumbnail}" alt="${escapeHtml(conv.title)}" class="conversion-thumbnail" />
+                <div class="conversion-info">
+                    <div class="conversion-title">${escapeHtml(conv.title)}</div>
+                    <div class="conversion-meta muted">Format: ${conv.format.toUpperCase()} • Quality: ${conv.quality}</div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+                </div>
+                <div class="conversion-actions">
+                    <button class="btn btn-secondary" onclick="openDetails('${conv.id}')">DETAILS</button>
+                    <button class="btn btn-delete" onclick="cancelConversion('${conv.id}')">CANCEL</button>
+                </div>
+            `;
+            container.prepend(wrapper);
+        }
+
+        function updateConversionProgress(id, progress, status) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const fill = el.querySelector('.progress-fill');
+            fill.style.width = progress + '%';
+            if (status === 'completed') {
+                el.querySelector('.conversion-actions').innerH
